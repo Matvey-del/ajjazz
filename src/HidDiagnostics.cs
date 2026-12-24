@@ -106,7 +106,7 @@ namespace AjazzControl {
                     try {
                         Marshal.WriteInt32(detail, IntPtr.Size == 8 ? 8 : 6);
                         if (!SetupDiGetDeviceInterfaceDetail(set, ref data, detail, required, out required, IntPtr.Zero)) continue;
-                        string path = Marshal.PtrToStringUni(IntPtr.Add(detail, 4));
+                        string path = Marshal.PtrToStringUni(IntPtr.Add(detail, IntPtr.Size == 8 ? 8 : 4));
                         if (String.IsNullOrEmpty(path)) continue;
                         IntPtr h = CreateFile(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
                         if (h == INVALID_HANDLE_VALUE) continue;
