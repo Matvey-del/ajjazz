@@ -1,26 +1,18 @@
-
-name: Build AJAZZ CONTROL
-
+name: Build AJAZZ CONTROL STUDIO
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: windows-2022
-
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Build AJAZZ CONTROL
+      - uses: actions/checkout@v4
+      - name: Build Windows 7 x64 app
         shell: cmd
         run: build.bat
-
-      - name: Upload EXE
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: AJAZZ-CONTROL-Windows7-x64
+          name: AJAZZ-CONTROL-STUDIO-Windows7-x64
           path: bin/AJAZZ_CONTROL.exe
           if-no-files-found: error
