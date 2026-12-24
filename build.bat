@@ -10,7 +10,7 @@ if not exist "%CSC%" (
  exit /b 1
 )
 if not exist "bin" mkdir "bin"
-"%CSC%" /nologo /target:winexe /platform:x64 /optimize+ /out:bin\AJAZZ_CONTROL.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll src\Program.cs
+"%CSC%" /nologo /target:winexe /platform:x64 /optimize+ /out:bin\AJAZZ_CONTROL.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll src\Program.cs src\HidDiagnostics.cs
 if errorlevel 1 (echo BUILD FAILED. See errors above.& pause & exit /b 1)
 echo BUILD SUCCESS: bin\AJAZZ_CONTROL.exe
 pause
