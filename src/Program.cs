@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace AjazzControl {
  static class Program {
@@ -20,6 +21,7 @@ namespace AjazzControl {
    Panel header=new Panel{Dock=DockStyle.Top,Height=74,BackColor=Color.FromArgb(20,24,31)};Controls.Add(header);
    header.Controls.Add(new Label{Text="AJAZZ  /  CONTROL STUDIO",Font=new Font("Segoe UI",19,FontStyle.Bold),ForeColor=Color.White,AutoSize=true,Location=new Point(24,10)});
    header.Controls.Add(new Label{Text="AK820  •  WHITE LED WORKSHOP  •  WINDOWS 7 x64",ForeColor=Color.FromArgb(145,157,174),AutoSize=true,Location=new Point(27,45)});
+   Button probe=Btn("USB-ДИАГНОСТИКА",930,18,220,38);probe.Click+=delegate{ExportHidReport();};header.Controls.Add(probe);
    status=new Label{Dock=DockStyle.Bottom,Height=28,BackColor=Color.FromArgb(20,24,31),ForeColor=Color.FromArgb(155,170,188),Text="  Предпросмотр работает локально. Запись в USB-контроллер пока не подтверждена."};Controls.Add(status);
    Panel main=new Panel{Dock=DockStyle.Fill,Padding=new Padding(20),BackColor=Color.FromArgb(13,16,21)};Controls.Add(main);main.BringToFront();header.BringToFront();status.BringToFront();
    main.Controls.Add(new Label{Text="Мастерская анимаций",Font=new Font("Segoe UI",18,FontStyle.Bold),AutoSize=true,Location=new Point(18,8)});
@@ -57,6 +59,49 @@ namespace AjazzControl {
   Label Val(string s,int x,int y){return new Label{Text=s,Location=new Point(x,y),AutoSize=true,ForeColor=Color.White};}
   TrackBar Slider(int x,int y,int w,int v){return new TrackBar{Location=new Point(x,y),Width=w,Minimum=1,Maximum=100,Value=v,TickStyle=TickStyle.None,BackColor=Color.FromArgb(21,26,33)};}
   Button Btn(string s,int x,int y,int w,int h){Button b=new Button{Text=s,Location=new Point(x,y),Size=new Size(w,h),FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(35,42,52),ForeColor=Color.White};b.FlatAppearance.BorderColor=Color.FromArgb(56,67,82);return b;}
+
+  void ExportHidReport(){
+   StringBuilder report=new StringBuilder();
+   report.AppendLine("AJAZZ CONTROL STUDIO - READ ONLY HID DIAGNOSTIC");
+   report.AppendLine("Generated: "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+   report.AppendLine("OS: "+Environment.OSVersion.ToString()+"; 64-bit OS: "+Environment.Is64BitOperatingSystem);
+   report.AppendLine("Registry-only report. No USB commands are sent.");
+   report.AppendLine();
+   try{
+    using(RegistryKey root=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\HID")){
+     if(root==null)throw new Exception("HID registry branch not found.");
+     foreach(string vendor in root.GetSubKeyNames()){
+      using(RegistryKey vk=root.OpenSubKey(vendor)){
+       if(vk==null)continue;
+       foreach(string instance in vk.GetSubKeyNames()){
+        using(RegistryKey ik=vk.OpenSubKey(instance)){
+         if(ik==null)continue;
+         report.AppendLine("DEVICE: "+vendor+"\\"+instance);
+         report.AppendLine("  Name: "+RegText(ik.GetValue("FriendlyName")));
+         report.AppendLine("  Description: "+RegText(ik.GetValue("DeviceDesc")));
+         report.AppendLine("  Manufacturer: "+RegText(ik.GetValue("Mfg")));
+         report.AppendLine("  Service: "+RegText(ik.GetValue("Service")));
+         report.AppendLine("  Hardware IDs: "+RegText(ik.GetValue("HardwareID")));
+         report.AppendLine("  Compatible IDs: "+RegText(ik.GetValue("CompatibleIDs")));
+         report.AppendLine();
+        }
+       }
+      }
+     }
+    }
+   }catch(Exception ex){report.AppendLine("ERROR: "+ex.Message);}
+   SaveFileDialog d=new SaveFileDialog{Filter="Text report (*.txt)|*.txt",FileName="AJAZZ_HID_Diagnostic.txt"};
+   if(d.ShowDialog()!=DialogResult.OK)return;
+   File.WriteAllText(d.FileName,report.ToString(),Encoding.UTF8);
+   status.Text="  Диагностика сохранена: "+Path.GetFileName(d.FileName);
+   MessageBox.Show("Отчёт сохранён. Пришли AJAZZ_HID_Diagnostic.txt сюда. USB-команды не отправлялись.","AJAZZ USB диагностика",MessageBoxButtons.OK,MessageBoxIcon.Information);
+  }
+  string RegText(object value){
+   if(value==null)return "(not reported)";
+   string[] a=value as string[];
+   if(a!=null)return String.Join(" ; ",a);
+   return Convert.ToString(value);
+  }
   void Seed(){Frame a=new Frame{Name="01 • Мягкий старт",Effect="Дыхание",Ms=500,Level=35};Frame b=new Frame{Name="02 • Яркий пик",Effect="Пульс выбранных клавиш",Ms=350,Level=100};Frame c=new Frame{Name="03 • Затухание",Effect="Дыхание",Ms=700,Level=15};for(int i=0;i<82;i++){a.Keys.Add(i);b.Keys.Add(i);c.Keys.Add(i);}seq.Add(a);seq.Add(b);seq.Add(c);RefreshList();list.SelectedIndex=0;}
   void RefreshList(){list.Items.Clear();foreach(Frame f in seq)list.Items.Add(f.Name+"   "+f.Ms+" ms   "+f.Effect);}
   void AddFrame(){Frame f=new Frame{Name=(seq.Count+1).ToString("00")+" • Новый кадр",Effect=effect.Text,Ms=duration.Value,Level=level.Value};foreach(int k in chosen)f.Keys.Add(k);if(f.Keys.Count==0)for(int i=0;i<82;i++)f.Keys.Add(i);seq.Add(f);RefreshList();list.SelectedIndex=seq.Count-1;status.Text="  Кадр добавлен.";}
