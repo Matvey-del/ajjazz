@@ -21,6 +21,7 @@ namespace AjazzControl {
    Panel header=new Panel{Dock=DockStyle.Top,Height=74,BackColor=Color.FromArgb(20,24,31)};Controls.Add(header);
    header.Controls.Add(new Label{Text="AJAZZ  /  CONTROL STUDIO",Font=new Font("Segoe UI",19,FontStyle.Bold),ForeColor=Color.White,AutoSize=true,Location=new Point(24,10)});
    header.Controls.Add(new Label{Text="AK820  •  WHITE LED WORKSHOP  •  WINDOWS 7 x64",ForeColor=Color.FromArgb(145,157,174),AutoSize=true,Location=new Point(27,45)});
+   Button info=Btn("ВСЁ О КЛАВИАТУРЕ",690,18,220,38);info.Click+=delegate{using(HardwareInfoForm form=new HardwareInfoForm())form.ShowDialog(this);};header.Controls.Add(info);
    Button probe=Btn("USB-ДИАГНОСТИКА",930,18,220,38);probe.Click+=delegate{ExportHidReport();};header.Controls.Add(probe);
    status=new Label{Dock=DockStyle.Bottom,Height=28,BackColor=Color.FromArgb(20,24,31),ForeColor=Color.FromArgb(155,170,188),Text="  Предпросмотр работает локально. Запись в USB-контроллер пока не подтверждена."};Controls.Add(status);
    Panel main=new Panel{Dock=DockStyle.Fill,Padding=new Padding(20),BackColor=Color.FromArgb(13,16,21)};Controls.Add(main);main.BringToFront();header.BringToFront();status.BringToFront();
