@@ -1,355 +1,84 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Runtime.InteropServices;
+using System.Drawing.Drawing2D;
+using System.IO;
 using System.Text;
 using System.Windows.Forms;
-using System.IO;
 
-namespace AjazzControl
-{
-    static class Program
-    {
-        [STAThread]
-        static void Main()
-        {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
-        }
-    }
-
-    public class MainForm : Form
-    {
-        private TabControl tabs;
-        private ComboBox fromKey, toKey;
-        private Label status;
-        private TextBox macroText;
-        private KeyboardRemapper remapper;
-        private string configPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "AJAZZ_CONTROL", "settings.ini");
-
-        public MainForm()
-        {
-            Text = "AJAZZ CONTROL";
-            Width = 900; Height = 620;
-            MinimumSize = new Size(760, 520);
-            StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(18, 20, 24);
-            ForeColor = Color.Gainsboro;
-            Font = new Font("Segoe UI", 9F);
-            BuildUi();
-            LoadConfig();
-            remapper = new KeyboardRemapper();
-            remapper.MappingChanged += delegate(string msg) { SetStatus(msg); };
-            FormClosing += delegate { remapper.Dispose(); SaveConfig(); };
-        }
-
-        private void BuildUi()
-        {
-            Panel header = new Panel();
-            header.Dock = DockStyle.Top; header.Height = 82;
-            header.BackColor = Color.FromArgb(25, 28, 34);
-            Controls.Add(header);
-
-            Label logo = new Label();
-            logo.Text = "AJAZZ  /  CONTROL";
-            logo.Font = new Font("Segoe UI Semibold", 20F, FontStyle.Bold);
-            logo.ForeColor = Color.White;
-            logo.Location = new Point(24, 15); logo.AutoSize = true;
-            header.Controls.Add(logo);
-
-            Label model = new Label();
-            model.Text = "AK820  •  WHITE BACKLIGHT  •  WINDOWS 7";
-            model.ForeColor = Color.FromArgb(150, 160, 174);
-            model.Location = new Point(27, 52); model.AutoSize = true;
-            header.Controls.Add(model);
-
-            tabs = new TabControl();
-            tabs.Dock = DockStyle.Fill;
-            tabs.Padding = new Point(18, 7);
-            tabs.Font = new Font("Segoe UI", 9F);
-            Controls.Add(tabs);
-            tabs.BringToFront();
-
-            tabs.TabPages.Add(CreateHome());
-            tabs.TabPages.Add(CreateLighting());
-            tabs.TabPages.Add(CreateRemap());
-            tabs.TabPages.Add(CreateMacros());
-
-            status = new Label();
-            status.Dock = DockStyle.Bottom; status.Height = 28;
-            status.Padding = new Padding(12, 6, 0, 0);
-            status.BackColor = Color.FromArgb(25, 28, 34);
-            status.ForeColor = Color.FromArgb(160, 170, 185);
-            status.Text = "Готово. Изменения профиля сохраняются локально.";
-            Controls.Add(status);
-        }
-
-        private TabPage Page(string title)
-        {
-            TabPage p = new TabPage(title);
-            p.BackColor = Color.FromArgb(18, 20, 24);
-            p.ForeColor = Color.Gainsboro;
-            return p;
-        }
-
-        private Label Heading(string text, int x, int y, int width)
-        {
-            return new Label { Text = text, Location = new Point(x,y), Width = width,
-                Height = 32, Font = new Font("Segoe UI Semibold", 15F, FontStyle.Bold),
-                ForeColor = Color.White };
-        }
-
-        private Label Body(string text, int x, int y, int width, int height)
-        {
-            return new Label { Text = text, Location = new Point(x,y), Width = width,
-                Height = height, ForeColor = Color.FromArgb(180,190,202) };
-        }
-
-        private Button MakeButton(string text, int x, int y, int w, int h, Action click)
-        {
-            Button b = new Button();
-            b.Text = text; b.Location = new Point(x,y); b.Size = new Size(w,h);
-            b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderColor = Color.FromArgb(65,75,88);
-            b.BackColor = Color.FromArgb(37,42,50);
-            b.ForeColor = Color.White;
-            b.Click += delegate { click(); };
-            return b;
-        }
-
-        private TabPage CreateHome()
-        {
-            TabPage p = Page("Обзор");
-            p.Controls.Add(Heading("Панель управления", 28, 25, 500));
-            p.Controls.Add(Body("Профиль для AJAZZ AK820 с одноцветной подсветкой.", 30, 66, 650, 28));
-
-            Panel card = new Panel { Location = new Point(30,112), Size = new Size(390,150),
-                BackColor = Color.FromArgb(27,31,38) };
-            p.Controls.Add(card);
-            card.Controls.Add(new Label { Text="AK820", Location=new Point(20,18),
-                Font=new Font("Segoe UI Semibold",22F,FontStyle.Bold), ForeColor=Color.White, AutoSize=true });
-            card.Controls.Add(new Label { Text="Проводное подключение • 82 клавиши",
-                Location=new Point(22,62), AutoSize=true, ForeColor=Color.Silver });
-            card.Controls.Add(new Label { Text="Подсветка: белая / одноцветная",
-                Location=new Point(22,88), AutoSize=true, ForeColor=Color.Silver });
-            card.Controls.Add(new Label { Text="Windows 7 x64",
-                Location=new Point(22,114), AutoSize=true, ForeColor=Color.FromArgb(110,190,150) });
-
-            p.Controls.Add(Heading("Быстрые действия", 30, 290, 300));
-            p.Controls.Add(MakeButton("Инструкция подсветки", 30, 335, 205, 42,
-                delegate { tabs.SelectedIndex = 1; }));
-            p.Controls.Add(MakeButton("Переназначение клавиш", 250, 335, 220, 42,
-                delegate { tabs.SelectedIndex = 2; }));
-            p.Controls.Add(Body("Примечание: программа не прошивает клавиатуру и не изменяет её микропрограмму.",
-                30, 405, 700, 42));
-            return p;
-        }
-
-        private TabPage CreateLighting()
-        {
-            TabPage p = Page("Подсветка");
-            p.Controls.Add(Heading("Белая подсветка", 28, 25, 500));
-            p.Controls.Add(Body("Управление выполняется штатными сочетаниями Fn на самой клавиатуре.",
-                30, 66, 720, 30));
-
-            string[,] rows = {
-                {"Fn + \\","Переключение режимов подсветки (до 20)"},
-                {"Fn + ↑","Увеличить яркость (5 уровней)"},
-                {"Fn + ↓","Уменьшить яркость (5 уровней)"},
-                {"Fn + ← / →","Изменение направления эффекта"},
-                {"Fn + - / +","Изменение скорости (если поддерживается ревизией)"},
-                {"Fn + X","Включить / выключить подсветку"},
-                {"Fn + Space (удерживать 3–5 сек)","Сброс настроек клавиатуры"}
-            };
-            int y = 120;
-            for (int i=0;i<rows.GetLength(0);i++)
-            {
-                Panel row = new Panel { Location=new Point(30,y), Size=new Size(770,48),
-                    BackColor = i%2==0 ? Color.FromArgb(27,31,38) : Color.FromArgb(22,25,31) };
-                p.Controls.Add(row);
-                row.Controls.Add(new Label { Text=rows[i,0], Location=new Point(14,13),
-                    Width=240, ForeColor=Color.White, Font=new Font("Segoe UI Semibold",9F,FontStyle.Bold) });
-                row.Controls.Add(new Label { Text=rows[i,1], Location=new Point(260,13),
-                    Width=490, ForeColor=Color.FromArgb(180,190,202) });
-                y += 54;
-            }
-            p.Controls.Add(Body("Важно: сочетания могут немного отличаться в зависимости от аппаратной ревизии. Перед сбросом проверь руководство именно своей версии.",
-                30, 510, 770, 42));
-            return p;
-        }
-
-        private TabPage CreateRemap()
-        {
-            TabPage p = Page("Клавиши");
-            p.Controls.Add(Heading("Переназначение клавиш", 28, 25, 500));
-            p.Controls.Add(Body("Перехват работает на уровне Windows, пока AJAZZ CONTROL запущен.",
-                30, 66, 700, 30));
-
-            p.Controls.Add(new Label { Text="Исходная клавиша", Location=new Point(32,130),
-                ForeColor=Color.Silver, AutoSize=true });
-            fromKey = new ComboBox { Location=new Point(32,158), Width=220, DropDownStyle=ComboBoxStyle.DropDownList };
-            p.Controls.Add(fromKey);
-            p.Controls.Add(new Label { Text="Заменить на", Location=new Point(290,130),
-                ForeColor=Color.Silver, AutoSize=true });
-            toKey = new ComboBox { Location=new Point(290,158), Width=220, DropDownStyle=ComboBoxStyle.DropDownList };
-            p.Controls.Add(toKey);
-
-            string[] keys = { "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
-                "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
-                "Space","Enter","Escape","Tab","Backspace","Delete","Insert","Home","End","PageUp","PageDown",
-                "Up","Down","Left","Right","LControlKey","RControlKey","LShiftKey","RShiftKey","LMenu","RMenu" };
-            fromKey.Items.AddRange(keys); toKey.Items.AddRange(keys);
-            fromKey.SelectedIndex = 0; toKey.SelectedIndex = 1;
-
-            p.Controls.Add(MakeButton("Применить", 32, 215, 150, 40, delegate {
-                try {
-                    remapper.SetMapping(fromKey.SelectedItem.ToString(), toKey.SelectedItem.ToString());
-                    SetStatus("Переназначение применено.");
-                    SaveConfig();
-                } catch(Exception ex) { MessageBox.Show(ex.Message, "AJAZZ CONTROL"); }
-            }));
-            p.Controls.Add(MakeButton("Отключить переназначение", 195, 215, 220, 40, delegate {
-                remapper.ClearMapping(); SetStatus("Переназначение отключено."); SaveConfig();
-            }));
-            p.Controls.Add(Body("Внимание: не переназначай системные клавиши, если не уверен в результате. Для возврата используй кнопку отключения.",
-                32, 285, 700, 55));
-            return p;
-        }
-
-        private TabPage CreateMacros()
-        {
-            TabPage p = Page("Макросы");
-            p.Controls.Add(Heading("Простой макрос", 28, 25, 500));
-            p.Controls.Add(Body("Введи последовательность клавиш через пробел, например: H E L L O. Это демонстрационный ввод последовательности.",
-                30, 66, 760, 45));
-            macroText = new TextBox { Location=new Point(32,125), Width=550, Height=28,
-                BackColor=Color.FromArgb(31,35,42), ForeColor=Color.White, BorderStyle=BorderStyle.FixedSingle };
-            p.Controls.Add(macroText);
-            p.Controls.Add(MakeButton("Воспроизвести", 32, 175, 150, 40, delegate {
-                string s = macroText.Text.Trim();
-                if (s.Length == 0) return;
-                try {
-                    string[] parts = s.Split(new char[]{' '}, StringSplitOptions.RemoveEmptyEntries);
-                    foreach (string part in parts) {
-                        Keys k;
-                        if (!Enum.TryParse<Keys>(part, true, out k)) {
-                            MessageBox.Show("Неизвестная клавиша: " + part); return;
-                        }
-                        KeyboardRemapper.SendKey(k);
-                    }
-                    SetStatus("Последовательность отправлена активному окну.");
-                } catch(Exception ex) { MessageBox.Show(ex.Message); }
-            }));
-            p.Controls.Add(Body("Макрос отправляет обычные нажатия в активное окно. Не используйте его в приложениях, где автоматизация запрещена.",
-                32, 235, 700, 55));
-            return p;
-        }
-
-        private void SetStatus(string s)
-        {
-            if (InvokeRequired) { BeginInvoke(new Action<string>(SetStatus), s); return; }
-            status.Text = s;
-        }
-
-        private void SaveConfig()
-        {
-            try {
-                string dir = Path.GetDirectoryName(configPath);
-                Directory.CreateDirectory(dir);
-                string from = fromKey != null && fromKey.SelectedItem != null ? fromKey.SelectedItem.ToString() : "";
-                string to = toKey != null && toKey.SelectedItem != null ? toKey.SelectedItem.ToString() : "";
-                File.WriteAllText(configPath, "from=" + from + Environment.NewLine + "to=" + to,
-                    Encoding.UTF8);
-            } catch { }
-        }
-
-        private void LoadConfig()
-        {
-            try {
-                if (!File.Exists(configPath)) return;
-                string[] lines = File.ReadAllLines(configPath);
-                foreach(string line in lines) {
-                    if (line.StartsWith("from=") && fromKey != null) fromKey.SelectedItem = line.Substring(5);
-                    if (line.StartsWith("to=") && toKey != null) toKey.SelectedItem = line.Substring(3);
-                }
-            } catch { }
-        }
-    }
-
-    public class KeyboardRemapper : IDisposable
-    {
-        private const int WH_KEYBOARD_LL = 13;
-        private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104, WM_KEYUP = 0x0101, WM_SYSKEYUP = 0x0105;
-        private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
-        private HookProc callback;
-        private IntPtr hook = IntPtr.Zero;
-        private Keys from = Keys.None, to = Keys.None;
-        public event Action<string> MappingChanged;
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct KBDLLHOOKSTRUCT { public uint vkCode, scanCode, flags, time; public IntPtr dwExtraInfo; }
-
-        [DllImport("user32.dll", SetLastError=true)]
-        private static extern IntPtr SetWindowsHookEx(int idHook, HookProc lpfn, IntPtr hMod, uint dwThreadId);
-        [DllImport("user32.dll", SetLastError=true)]
-        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-        [DllImport("user32.dll")]
-        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
-        [DllImport("kernel32.dll")]
-        private static extern IntPtr GetModuleHandle(string lpModuleName);
-        [DllImport("user32.dll")]
-        private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-        private const uint KEYEVENTF_KEYUP = 0x0002;
-
-        public KeyboardRemapper()
-        {
-            callback = HookCallback;
-            hook = SetWindowsHookEx(WH_KEYBOARD_LL, callback, GetModuleHandle(null), 0);
-        }
-
-        public void SetMapping(string a, string b)
-        {
-            Keys x, y;
-            if (!Enum.TryParse<Keys>(a, true, out x) || !Enum.TryParse<Keys>(b, true, out y))
-                throw new InvalidOperationException("Не удалось распознать клавишу.");
-            from=x; to=y;
-            if (MappingChanged != null) MappingChanged("Переназначение: " + a + " → " + b);
-        }
-
-        public void ClearMapping() { from=Keys.None; to=Keys.None; }
-
-        private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
-        {
-            if (nCode >= 0 && from != Keys.None)
-            {
-                int message = wParam.ToInt32();
-                bool isDown = (message == WM_KEYDOWN || message == WM_SYSKEYDOWN);
-                bool isUp = (message == WM_KEYUP || message == WM_SYSKEYUP);
-                if (isDown || isUp)
-                {
-                    KBDLLHOOKSTRUCT k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
-                    if ((Keys)k.vkCode == from)
-                    {
-                        keybd_event((byte)to, 0, isUp ? KEYEVENTF_KEYUP : 0, UIntPtr.Zero);
-                        return new IntPtr(1);
-                    }
-                }
-            }
-            return CallNextHookEx(hook, nCode, wParam, lParam);
-        }
-
-        public static void SendKey(Keys k)
-        {
-            keybd_event((byte)k, 0, 0, UIntPtr.Zero);
-            keybd_event((byte)k, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-        }
-
-        public void Dispose()
-        {
-            if (hook != IntPtr.Zero) { UnhookWindowsHookEx(hook); hook=IntPtr.Zero; }
-        }
-    }
+namespace AjazzControl {
+ static class Program {
+  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Studio());}
+ }
+ class Frame { public string Name,Effect; public int Ms,Level; public List<int> Keys=new List<int>(); }
+ class Studio:Form {
+  Timer timer=new Timer(); List<Frame> seq=new List<Frame>(); HashSet<int> chosen=new HashSet<int>();
+  Preview view; ComboBox effect; TrackBar level,speed,duration; ListBox list; Label status; int tick=0,index=0; bool run=true;
+  public Studio(){
+   Text="AJAZZ CONTROL STUDIO"; Width=1180;Height=760;MinimumSize=new Size(1000,650);StartPosition=FormStartPosition.CenterScreen;
+   BackColor=Color.FromArgb(13,16,21);ForeColor=Color.White;Font=new Font("Segoe UI",9);
+   Panel header=new Panel{Dock=DockStyle.Top,Height=74,BackColor=Color.FromArgb(20,24,31)};Controls.Add(header);
+   header.Controls.Add(new Label{Text="AJAZZ  /  CONTROL STUDIO",Font=new Font("Segoe UI",19,FontStyle.Bold),ForeColor=Color.White,AutoSize=true,Location=new Point(24,10)});
+   header.Controls.Add(new Label{Text="AK820  •  WHITE LED WORKSHOP  •  WINDOWS 7 x64",ForeColor=Color.FromArgb(145,157,174),AutoSize=true,Location=new Point(27,45)});
+   status=new Label{Dock=DockStyle.Bottom,Height=28,BackColor=Color.FromArgb(20,24,31),ForeColor=Color.FromArgb(155,170,188),Text="  Предпросмотр работает локально. Запись в USB-контроллер пока не подтверждена."};Controls.Add(status);
+   Panel main=new Panel{Dock=DockStyle.Fill,Padding=new Padding(20),BackColor=Color.FromArgb(13,16,21)};Controls.Add(main);main.BringToFront();header.BringToFront();status.BringToFront();
+   main.Controls.Add(new Label{Text="Мастерская анимаций",Font=new Font("Segoe UI",18,FontStyle.Bold),AutoSize=true,Location=new Point(18,8)});
+   main.Controls.Add(new Label{Text="Создавай собственные световые сцены и проверяй их на виртуальной раскладке.",ForeColor=Color.FromArgb(143,155,172),AutoSize=true,Location=new Point(20,42)});
+   Panel preview=Card(18,76,670,405);main.Controls.Add(preview);
+   preview.Controls.Add(Cap("LIVE PREVIEW",16,12));
+   view=new Preview(()=>chosen,()=>effect==null?"Дыхание":effect.Text,()=>level==null?80:level.Value,()=>speed==null?50:speed.Value,()=>tick);
+   view.Location=new Point(12,42);view.Size=new Size(646,285);preview.Controls.Add(view);
+   Button pause=Btn("Ⅱ Пауза",14,340,100,36);pause.Click+=delegate{run=!run;pause.Text=run?"Ⅱ Пауза":"▶ Играть";};preview.Controls.Add(pause);
+   Button all=Btn("Все клавиши",126,340,110,36);all.Click+=delegate{for(int i=0;i<82;i++)chosen.Add(i);view.Invalidate();};preview.Controls.Add(all);
+   Button clear=Btn("Снять выбор",248,340,110,36);clear.Click+=delegate{chosen.Clear();view.Invalidate();};preview.Controls.Add(clear);
+   preview.Controls.Add(new Label{Text="Нажми клавишу, чтобы выбрать её",ForeColor=Color.FromArgb(130,145,164),Location=new Point(370,350),AutoSize=true});
+   Panel settings=Card(706,76,420,405);main.Controls.Add(settings);
+   settings.Controls.Add(Cap("ПАРАМЕТРЫ ЭФФЕКТА",16,12));
+   settings.Controls.Add(Cap("Анимация",16,48));
+   effect=new ComboBox{Location=new Point(16,72),Width=386,DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(33,39,48),ForeColor=Color.White};
+   effect.Items.AddRange(new object[]{"Дыхание","Волна слева направо","Волна справа налево","Пульс выбранных клавиш","Мерцание","Постоянное свечение"});effect.SelectedIndex=0;settings.Controls.Add(effect);effect.SelectedIndexChanged+=delegate{view.Invalidate();};
+   settings.Controls.Add(Cap("Яркость",16,116));level=Slider(16,138,386,80);settings.Controls.Add(level);Label lv=Val("80%",365,116);settings.Controls.Add(lv);level.Scroll+=delegate{lv.Text=level.Value+"%";view.Invalidate();};
+   settings.Controls.Add(Cap("Скорость",16,190));speed=Slider(16,212,386,50);settings.Controls.Add(speed);Label sv=Val("50%",365,190);settings.Controls.Add(sv);speed.Scroll+=delegate{sv.Text=speed.Value+"%";view.Invalidate();};
+   settings.Controls.Add(Cap("Длительность кадра",16,264));duration=Slider(16,286,386,500);duration.Minimum=100;duration.Maximum=2000;duration.SmallChange=50;settings.Controls.Add(duration);
+   settings.Controls.Add(new Label{Text="100 мс",ForeColor=Color.Gray,Location=new Point(16,318),AutoSize=true});settings.Controls.Add(new Label{Text="2000 мс",ForeColor=Color.Gray,Location=new Point(354,318),AutoSize=true});
+   settings.Controls.Add(new Label{Text="Одноцветный LED: яркость, не смена цвета.",ForeColor=Color.FromArgb(120,176,154),Location=new Point(16,365),AutoSize=true});
+   Panel timeline=Card(18,498,1108,160);main.Controls.Add(timeline);timeline.Controls.Add(Cap("TIMELINE  /  КАДРЫ",16,10));
+   list=new ListBox{Location=new Point(16,36),Size=new Size(670,110),BackColor=Color.FromArgb(24,29,36),ForeColor=Color.White,BorderStyle=BorderStyle.None};timeline.Controls.Add(list);
+   list.SelectedIndexChanged+=delegate{if(list.SelectedIndex>=0){index=list.SelectedIndex;LoadFrame(seq[index]);}};
+   Button add=Btn("+ Кадр",706,38,100,34);add.Click+=delegate{AddFrame();};timeline.Controls.Add(add);
+   Button del=Btn("Удалить",814,38,100,34);del.Click+=delegate{DeleteFrame();};timeline.Controls.Add(del);
+   Button save=Btn("Сохранить .anim",706,84,145,38);save.Click+=delegate{Save();};timeline.Controls.Add(save);
+   Button open=Btn("Открыть",860,84,100,38);open.Click+=delegate{Open();};timeline.Controls.Add(open);
+   Button export=Btn("Экспорт",968,84,100,38);export.Click+=delegate{Save();};timeline.Controls.Add(export);
+   Seed();timer.Interval=35;timer.Tick+=delegate{tick++;if(run&&seq.Count>0&&tick%Math.Max(2,seq[index].Ms/35)==0){index=(index+1)%seq.Count;list.SelectedIndex=index;}view.Invalidate();};timer.Start();
+  }
+  Panel Card(int x,int y,int w,int h){return new Panel{Location=new Point(x,y),Size=new Size(w,h),BackColor=Color.FromArgb(21,26,33)};}
+  Label Cap(string s,int x,int y){return new Label{Text=s,Location=new Point(x,y),AutoSize=true,ForeColor=Color.FromArgb(139,154,174),Font=new Font("Segoe UI",9,FontStyle.Bold)};}
+  Label Val(string s,int x,int y){return new Label{Text=s,Location=new Point(x,y),AutoSize=true,ForeColor=Color.White};}
+  TrackBar Slider(int x,int y,int w,int v){return new TrackBar{Location=new Point(x,y),Width=w,Minimum=1,Maximum=100,Value=v,TickStyle=TickStyle.None,BackColor=Color.FromArgb(21,26,33)};}
+  Button Btn(string s,int x,int y,int w,int h){Button b=new Button{Text=s,Location=new Point(x,y),Size=new Size(w,h),FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(35,42,52),ForeColor=Color.White};b.FlatAppearance.BorderColor=Color.FromArgb(56,67,82);return b;}
+  void Seed(){Frame a=new Frame{Name="01 • Мягкий старт",Effect="Дыхание",Ms=500,Level=35};Frame b=new Frame{Name="02 • Яркий пик",Effect="Пульс выбранных клавиш",Ms=350,Level=100};Frame c=new Frame{Name="03 • Затухание",Effect="Дыхание",Ms=700,Level=15};for(int i=0;i<82;i++){a.Keys.Add(i);b.Keys.Add(i);c.Keys.Add(i);}seq.Add(a);seq.Add(b);seq.Add(c);RefreshList();list.SelectedIndex=0;}
+  void RefreshList(){list.Items.Clear();foreach(Frame f in seq)list.Items.Add(f.Name+"   "+f.Ms+" ms   "+f.Effect);}
+  void AddFrame(){Frame f=new Frame{Name=(seq.Count+1).ToString("00")+" • Новый кадр",Effect=effect.Text,Ms=duration.Value,Level=level.Value};foreach(int k in chosen)f.Keys.Add(k);if(f.Keys.Count==0)for(int i=0;i<82;i++)f.Keys.Add(i);seq.Add(f);RefreshList();list.SelectedIndex=seq.Count-1;status.Text="  Кадр добавлен.";}
+  void DeleteFrame(){if(seq.Count<=1||list.SelectedIndex<0)return;int n=list.SelectedIndex;seq.RemoveAt(n);RefreshList();list.SelectedIndex=Math.Max(0,n-1);}
+  void LoadFrame(Frame f){effect.SelectedItem=f.Effect;if(effect.SelectedIndex<0)effect.SelectedIndex=0;level.Value=Math.Max(1,Math.Min(100,f.Level));duration.Value=Math.Max(100,Math.Min(2000,f.Ms));chosen.Clear();foreach(int k in f.Keys)chosen.Add(k);view.Invalidate();}
+  string Enc(string s){return Convert.ToBase64String(Encoding.UTF8.GetBytes(s));}
+  string Dec(string s){return Encoding.UTF8.GetString(Convert.FromBase64String(s));}
+  void Save(){SaveFileDialog d=new SaveFileDialog{Filter="AJAZZ Animation (*.anim)|*.anim",FileName="MyAnimation.anim"};if(d.ShowDialog()!=DialogResult.OK)return;StringBuilder b=new StringBuilder("AJAZZANIM|1\n");foreach(Frame f in seq)b.AppendLine(Enc(f.Name)+"|"+f.Ms+"|"+f.Level+"|"+Enc(f.Effect)+"|"+String.Join(",",f.Keys.ToArray()));File.WriteAllText(d.FileName,b.ToString(),Encoding.UTF8);status.Text="  Сохранено: "+Path.GetFileName(d.FileName);}
+  void Open(){OpenFileDialog d=new OpenFileDialog{Filter="AJAZZ Animation (*.anim)|*.anim"};if(d.ShowDialog()!=DialogResult.OK)return;try{string[] lines=File.ReadAllLines(d.FileName,Encoding.UTF8);if(lines.Length==0||lines[0]!="AJAZZANIM|1")throw new Exception("Неизвестный формат");List<Frame> tmp=new List<Frame>();for(int i=1;i<lines.Length;i++){string[] p=lines[i].Split('|');if(p.Length<5)continue;Frame f=new Frame{Name=Dec(p[0]),Ms=int.Parse(p[1]),Level=int.Parse(p[2]),Effect=Dec(p[3])};foreach(string q in p[4].Split(',')){int n;if(int.TryParse(q,out n)&&n>=0&&n<82)f.Keys.Add(n);}tmp.Add(f);}if(tmp.Count==0)throw new Exception("В файле нет кадров");seq=tmp;RefreshList();list.SelectedIndex=0;status.Text="  Проект открыт.";}catch(Exception ex){MessageBox.Show(ex.Message,"AJAZZ CONTROL");}}
+ }
+ class Preview:Control{
+  Func<HashSet<int>> chosen;Func<string> mode;Func<int> bright,speed,tick;List<Rectangle> keys=new List<Rectangle>();
+  public Preview(Func<HashSet<int>>a,Func<string>b,Func<int>c,Func<int>d,Func<int>e){chosen=a;mode=b;bright=c;speed=d;tick=e;DoubleBuffered=true;BackColor=Color.FromArgb(21,26,33);Build();Resize+=delegate{Build();Invalidate();};}
+  void Build(){keys.Clear();int w=34,h=28,g=4,y=8;int[] count={15,15,14,13,9,16};for(int r=0;r<count.Length;r++){int x=8+(r==1?8:r==2?14:r==3?22:r==4?34:0);for(int c=0;c<count[r];c++){int ww=w;if(r==4&&c==4)ww=70;if(r==5&&c==0)ww=48;keys.Add(new Rectangle(x,y+r*(h+g),ww,h));x+=ww+g;}}while(keys.Count<82)keys.Add(new Rectangle(0,0,1,1));float scale=Math.Min((Width-16f)/690f,(Height-30f)/190f);if(scale<=0)scale=1;for(int i=0;i<keys.Count;i++){Rectangle q=keys[i];keys[i]=new Rectangle((int)(q.X*scale),(int)(q.Y*scale),(int)(q.Width*scale),(int)(q.Height*scale));}}
+  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);Graphics g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;for(int i=0;i<keys.Count;i++){Rectangle r=keys[i];if(r.Width<2)continue;double v=Intensity(i);int a=(int)(18+v*220);if(chosen().Contains(i))a=Math.Min(255,a+25);using(Brush b=new SolidBrush(Color.FromArgb(a,238,244,250)))g.FillRound(r,5,b);using(Pen p=new Pen(chosen().Contains(i)?Color.FromArgb(140,207,255):Color.FromArgb(65,77,91)))g.DrawRound(r,5,p);using(Brush t=new SolidBrush(Color.FromArgb(35,45,56)))g.DrawString(Label(i),Font,t,r);}}
+  double Intensity(int i){double t=tick()*speed()/500.0,v=bright()/100.0;string m=mode();if(m=="Постоянное свечение")return v;if(m=="Дыхание")return v*(.12+.88*(.5+.5*Math.Sin(t)));if(m=="Волна слева направо")return v*(.08+.92*(.5+.5*Math.Sin(t-i*.23)));if(m=="Волна справа налево")return v*(.08+.92*(.5+.5*Math.Sin(t+i*.23)));if(m=="Пульс выбранных клавиш")return chosen().Contains(i)?v*(.15+.85*(.5+.5*Math.Sin(t*1.5))):.02;if(m=="Мерцание")return v*(.15+.85*Math.Abs(Math.Sin(t*1.7+i*12.98)));return v*.5;}
+  string Label(int i){if(i<26)return ((char)('A'+i)).ToString();if(i<36)return "F"+(i-25);if(i<46)return "K"+(i-35);return "•";}
+  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);for(int i=0;i<keys.Count;i++)if(keys[i].Contains(e.Location)){if(chosen().Contains(i))chosen().Remove(i);else chosen().Add(i);Invalidate();break;}}
+ }
+ static class PaintExt{
+  public static void FillRound(this Graphics g,Rectangle r,int d,Brush b){using(GraphicsPath p=Path(r,d))g.FillPath(b,p);}
+  public static void DrawRound(this Graphics g,Rectangle r,int d,Pen p){using(GraphicsPath q=Path(r,d))g.DrawPath(p,q);}
+  static GraphicsPath Path(Rectangle r,int d){GraphicsPath p=new GraphicsPath();int z=d*2;p.AddArc(r.X,r.Y,z,z,180,90);p.AddArc(r.Right-z,r.Y,z,z,270,90);p.AddArc(r.Right-z,r.Bottom-z,z,z,0,90);p.AddArc(r.X,r.Bottom-z,z,z,90,90);p.CloseFigure();return p;}
+ }
 }
