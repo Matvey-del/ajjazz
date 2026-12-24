@@ -39,7 +39,7 @@ namespace AjazzControl {
    effect.Items.AddRange(new object[]{"Дыхание","Волна слева направо","Волна справа налево","Пульс выбранных клавиш","Мерцание","Постоянное свечение"});effect.SelectedIndex=0;settings.Controls.Add(effect);effect.SelectedIndexChanged+=delegate{view.Invalidate();};
    settings.Controls.Add(Cap("Яркость",16,116));level=Slider(16,138,386,80);settings.Controls.Add(level);Label lv=Val("80%",365,116);settings.Controls.Add(lv);level.Scroll+=delegate{lv.Text=level.Value+"%";view.Invalidate();};
    settings.Controls.Add(Cap("Скорость",16,190));speed=Slider(16,212,386,50);settings.Controls.Add(speed);Label sv=Val("50%",365,190);settings.Controls.Add(sv);speed.Scroll+=delegate{sv.Text=speed.Value+"%";view.Invalidate();};
-   settings.Controls.Add(Cap("Длительность кадра",16,264));duration=Slider(16,286,386,500);duration.Minimum=100;duration.Maximum=2000;duration.SmallChange=50;settings.Controls.Add(duration);
+   settings.Controls.Add(Cap("Длительность кадра",16,264));duration=new TrackBar{Location=new Point(16,286),Width=386,Minimum=100,Maximum=2000,Value=500,SmallChange=50,LargeChange=100,TickStyle=TickStyle.None,BackColor=Color.FromArgb(21,26,33)};settings.Controls.Add(duration);
    settings.Controls.Add(new Label{Text="100 мс",ForeColor=Color.Gray,Location=new Point(16,318),AutoSize=true});settings.Controls.Add(new Label{Text="2000 мс",ForeColor=Color.Gray,Location=new Point(354,318),AutoSize=true});
    settings.Controls.Add(new Label{Text="Одноцветный LED: яркость, не смена цвета.",ForeColor=Color.FromArgb(120,176,154),Location=new Point(16,365),AutoSize=true});
    Panel timeline=Card(18,498,1108,160);main.Controls.Add(timeline);timeline.Controls.Add(Cap("TIMELINE  /  КАДРЫ",16,10));
